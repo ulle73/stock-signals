@@ -1,0 +1,57 @@
+name: Sector Rotation Compass
+
+on:
+  pull_request:
+    paths:
+      - 'lib/utils/*sector-rotation-compass.js'
+      - 'lib/repositories/sector-rotation-compass.js'
+      - 'app/sector-rotation/**'
+      - 'scripts/send-sector-rotation-compass.js'
+      - 'tests/sector-rotation-compass.test.js'
+      - '.github/workflows/sector-rotation-compass.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Fetch Daily Market Data']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sector-rotation-compass-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/sector-rotation-compass.test.js
+  report:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_TARGET: default
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DISCORD_SECTOR_ROTATION_WEBHOOK_URL: ${{ secrets.DISCORD_SECTOR_ROTATION_WEBHOOK_URL }}
+      SECTOR_ROTATION_SEND: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
+      SECTOR_ROTATION_EXPECTED_DATE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.created_at || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/send-sector-rotation-compass.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sector-rotation-compass
+          path: artifacts/sector-rotation.png
+          if-no-files-found: warn
