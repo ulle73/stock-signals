@@ -17,7 +17,9 @@ try{
  await page.setContent('<!doctype html><html lang="sv"><meta charset="utf-8"><style>body{margin:0;background:#101722}'+compassCSS+'</style><body>'+renderCompass(model,{controls:false})+'</body></html>');
  await page.locator('.compass').screenshot({path:'artifacts/sector-rotation.png'});
  const webhook=process.env.DISCORD_SECTOR_ROTATION_WEBHOOK_URL;
- if(webhook&&process.env.SECTOR_ROTATION_SEND==='true'){
+ const expectedDate=process.env.SECTOR_ROTATION_EXPECTED_DATE?.slice(0,10);
+ if(expectedDate&&model.asOf!==expectedDate){console.log('No new US session for '+expectedDate+'; Discord delivery skipped.');}
+ else if(webhook&&process.env.SECTOR_ROTATION_SEND==='true'){
   const url=new URL(webhook);
   if(url.protocol!=='https:'||!['discord.com','discordapp.com'].includes(url.hostname)||!url.pathname.startsWith('/api/webhooks/'))throw new Error('Invalid Discord webhook destination');
   const form=new FormData();
