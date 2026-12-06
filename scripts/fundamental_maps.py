@@ -263,7 +263,7 @@ def main():
         with psycopg.connect(os.environ["DATABASE_URL"],row_factory=dict_row) as conn:
             old=load_previous(conn,observed)
             with conn.cursor() as cur:
-                cur.execute("""SELECT s.* FROM fundamental_map_snapshots s WHERE s.run_id=
+                cur.execute("""SELECT s.*,r.observed_at FROM fundamental_map_snapshots s JOIN fundamental_map_runs r USING(run_id) WHERE s.run_id=
                     (SELECT run_id FROM fundamental_map_runs WHERE status='complete' ORDER BY observed_at DESC LIMIT 1)""")
                 previous={r["ticker"]:r for r in cur.fetchall()}
                 cur.execute("SELECT EXISTS(SELECT 1 FROM fundamental_map_runs WHERE (observed_at AT TIME ZONE 'UTC')::date=%s AND status='complete') AS seen",(observed.date(),))
@@ -288,6 +288,10 @@ def main():
             for r in rows:
                 p=previous.get(r["ticker"])
                 if r["ticker"] not in WATCH or not p: continue
+                if observed-p['observed_at'] > dt.timedelta(days=5): continue
+                pe_change=change(r['forward_pe'],p['forward_pe'])
+                if pe_change is not None and abs(pe_change)>=15:
+                    alerts.append(f"{r['ticker']}: forward P/E changed {pe_change:+.1f}% since prior complete run")
                 a,b=r["eps_revision_30d_pct"],p["eps_revision_30d_pct"]
                 if a is not None and b is not None and ((a>=10>b) or (a<=-10<b)):
                     alerts.append(f"{r['ticker']}: next FY EPS revision 30d {b:+.1f}% → {a:+.1f}%")
