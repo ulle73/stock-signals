@@ -71,7 +71,7 @@ jobs:
     env:
       DATABASE_TARGET: default
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DISCORD_FUNDAMENTAL_WEBHOOK_URL: ${{ secrets.DISCORD_FUNDAMENTAL_WEBHOOK_URL }}
+      DISCORD_SECTOR_ROTATION_WEBHOOK_URL: ${{ secrets.DISCORD_SECTOR_ROTATION_WEBHOOK_URL }}
       LIVE: ${{ github.event_name == 'schedule' || inputs.live == true }}
     steps:
       - uses: actions/checkout@v4
