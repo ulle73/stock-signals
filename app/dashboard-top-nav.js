@@ -8,6 +8,7 @@ const navItems = [
   { href: '/#alla-aktier', icon: 'eye', label: 'Bevakning' },
   { href: '/#options', icon: 'target', label: 'Options' },
   { href: '/#sektorer', icon: 'layers', label: 'Sektorer' },
+  { href: '/fundamental', icon: 'grid', label: 'Värdering' },
   { href: '/#signaler', icon: 'clock', label: 'Historik' },
   { icon: 'settings', label: 'Inställningar' },
 ];
