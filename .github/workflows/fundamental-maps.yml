@@ -8,6 +8,10 @@ on:
       - 'app/fundamental/**'
       - 'db/migrations/20261206_fundamental_maps.sql'
       - '.github/workflows/fundamental-maps.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fundamental-maps.yml'
   workflow_dispatch:
     inputs:
       live:
@@ -72,7 +76,7 @@ jobs:
       DATABASE_TARGET: default
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DISCORD_SECTOR_ROTATION_WEBHOOK_URL: ${{ secrets.DISCORD_SECTOR_ROTATION_WEBHOOK_URL }}
-      LIVE: ${{ github.event_name == 'schedule' || inputs.live == true }}
+      LIVE: ${{ github.event_name == 'schedule' || github.event_name == 'push' || inputs.live == true }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -90,7 +94,9 @@ jobs:
           npm run db:migrate
       - name: Collect and render
         run: |
-          if [ "$LIVE" = "true" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            python scripts/fundamental_maps.py --weekly
+          elif [ "$LIVE" = "true" ]; then
             python scripts/fundamental_maps.py
           else
             FUNDAMENTAL_TICKERS=NVDA,AMD,GOOGL,META,AAPL python scripts/fundamental_maps.py --dry-run
