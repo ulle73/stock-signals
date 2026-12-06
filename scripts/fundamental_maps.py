@@ -42,7 +42,7 @@ def positive(x):
 
 def change(current, previous):
     a,b = num(current), positive(previous)
-    # Loss-making or near-zero baseline is not an interpretable growth rate.
+    # Loss-making or zero baseline is not an interpretable growth rate.
     return (a/b-1)*100 if a is not None and a > 0 and b is not None else None
 
 def get_cell(df, row, col):
@@ -59,7 +59,8 @@ def statement_cell(df, row, period):
 
 def calc_roic(t):
     # Approximation: NOPAT / average invested capital; matching annual periods.
-    inc, bal = t.income_stmt, t.balance_sheet
+    inc = t.get_income_stmt(pretty=True)
+    bal = t.get_balance_sheet(pretty=True)
     dates = sorted(set(inc.columns).intersection(bal.columns), reverse=True)
     if len(dates) < 2:
         return None
