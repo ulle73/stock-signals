@@ -222,7 +222,9 @@ def draw(rows,old,out,observed):
     return paths
 
 def send_discord(url,text,paths=()):
-    if not url.startswith("https://discord.com/api/webhooks/"):
+    from urllib.parse import urlparse
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ("discord.com", "discordapp.com") or not parsed.path.startswith("/api/webhooks/"):
         raise ValueError("Invalid Discord webhook destination")
     files = []
     try:
@@ -230,9 +232,9 @@ def send_discord(url,text,paths=()):
             files.append((f"files[{i}]",(p.name,p.open("rb"),"image/png")))
         if files:
             import json
-            resp = requests.post(url,data={"payload_json":json.dumps({"content":text,"allowed_mentions":{"parse":[]}})},files=files,timeout=60)
+            resp = requests.post(url,data={"payload_json":json.dumps({"content":text,"allowed_mentions":{"parse":[]}})},files=files,timeout=60,allow_redirects=False)
         else:
-            resp = requests.post(url,json={"content":text,"allowed_mentions":{"parse":[]}},timeout=30)
+            resp = requests.post(url,json={"content":text,"allowed_mentions":{"parse":[]}},timeout=30,allow_redirects=False)
         if resp.status_code not in (200,204):
             raise RuntimeError(f"Discord response HTTP {resp.status_code}")
     finally:
@@ -278,7 +280,7 @@ def main():
     paths=draw(rows,old,out,observed)
     if status=="blocked" and not args.dry_run:
         raise RuntimeError("Data-quality gate blocked this run; no Discord signal")
-    webhook=os.getenv("DISCORD_FUNDAMENTAL_WEBHOOK_URL")
+    webhook=os.getenv("DISCORD_SECTOR_ROTATION_WEBHOOK_URL")
     if not args.dry_run and webhook and status=="complete" and not same_day:
         weekly=args.weekly or observed.weekday()==4
         if weekly:
