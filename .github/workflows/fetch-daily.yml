@@ -1,6 +1,18 @@
 name: Fetch Daily Market Data
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'db/migrations/**'
+      - 'lib/repositories/constituents.js'
+      - 'lib/sources/finra-short-volume.js'
+      - 'scripts/fetch-finra-short-volume.js'
+      - 'scripts/fetch-occ-volume-totals.js'
+      - 'scripts/fetch-intraday-60m.js'
+      - 'scripts/calculate-tf-sync.js'
+      - '.github/workflows/fetch-daily.yml'
   workflow_dispatch:
     inputs:
       force_refresh:
@@ -77,10 +89,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run database migrations
+        run: npm run db:migrate
+
       - name: Check whether market data refresh is needed
         id: check
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_refresh }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || ( [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_refresh }}" = "true" ] ); then
             echo "execution_mode=fetch_and_calculate" >> "$GITHUB_OUTPUT"
             echo "refresh_skip=no" >> "$GITHUB_OUTPUT"
             echo "expected_latest_market_date=forced" >> "$GITHUB_OUTPUT"
@@ -90,7 +105,7 @@ jobs:
             echo "latest_position_signal_date=" >> "$GITHUB_OUTPUT"
             echo "price_ticker_count=" >> "$GITHUB_OUTPUT"
             echo "active_ticker_count=" >> "$GITHUB_OUTPUT"
-            echo "reason=Manual workflow_dispatch forced a full refresh." >> "$GITHUB_OUTPUT"
+            echo "reason=Code push or manual force-refresh requested a full refresh." >> "$GITHUB_OUTPUT"
           else
             npm run check:daily-refresh-needed
           fi
