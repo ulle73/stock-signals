@@ -10,7 +10,9 @@ import { getExpectedLatestUsEquityMarketDate, isUsEquityMarketDate } from '../li
 ensureEnvLoaded();
 
 const JOB_NAME = 'fetch_finra_short_volume';
-const SYMBOL = 'PLCE';
+const STORAGE_SYMBOL = 'PLCE';
+const SOURCE_SYMBOL = 'PLCEQ';
+const SOURCE_MARKET = 'FORF';
 const fetchRunGuard = createFetchRunGuard({
   finishRun: finishFetchRun,
   closePool,
@@ -80,7 +82,7 @@ async function run() {
   fetchRunGuard.setRunId(fetchRunId);
 
   try {
-    const latestStoredDate = await getLatestFinraShortVolumeDate(SYMBOL);
+    const latestStoredDate = await getLatestFinraShortVolumeDate(STORAGE_SYMBOL);
     const dates = resolveFinraDates(latestStoredDate);
 
     if (!dates.length) {
@@ -89,7 +91,9 @@ async function run() {
         successfulItems: 0,
         failedItems: 0,
         metadata: {
-          symbol: SYMBOL,
+          symbol: STORAGE_SYMBOL,
+          sourceSymbol: SOURCE_SYMBOL,
+          sourceMarket: SOURCE_MARKET,
           latestStoredDate,
           rowsInserted: 0,
           skippedDates: [],
@@ -106,8 +110,9 @@ async function run() {
 
     for (const date of dates) {
       try {
-        console.log(`Fetching FINRA short volume for ${SYMBOL} on ${date}`);
-        const row = await fetchFinraShortVolumeRow(date, SYMBOL);
+        console.log(`Fetching FINRA short volume for ${SOURCE_SYMBOL} (${SOURCE_MARKET}) as ${STORAGE_SYMBOL} on ${date}`);
+        const sourceRow = await fetchFinraShortVolumeRow(date, SOURCE_SYMBOL, SOURCE_MARKET);
+        const row = sourceRow ? { ...sourceRow, symbol: STORAGE_SYMBOL } : null;
 
         if (!row) {
           skippedDates.push(date);
@@ -130,7 +135,9 @@ async function run() {
       successfulItems: successfulDates,
       failedItems: failedDates.length,
       metadata: {
-        symbol: SYMBOL,
+        symbol: STORAGE_SYMBOL,
+        sourceSymbol: SOURCE_SYMBOL,
+        sourceMarket: SOURCE_MARKET,
         latestStoredDate,
         dates,
         skippedDates,
