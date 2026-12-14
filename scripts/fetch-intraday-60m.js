@@ -3,6 +3,7 @@ import { ensureEnvLoaded } from '../lib/env.js';
 import { getYahooIntraday60mRange } from '../lib/utils/fetch-settings.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
 import { fetchYahooIntradayCandles } from '../lib/sources/yahoo.js';
+import { isRetryableYahooError } from '../lib/utils/yahoo-retry.js';
 import { getActiveConstituents } from '../lib/repositories/constituents.js';
 import { upsertStockIntraday60mPrices } from '../lib/repositories/intraday-prices.js';
 import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repositories/fetch-runs.js';
@@ -47,7 +48,7 @@ async function fetchYahooIntradayWithRetry(yahooTicker, request) {
     try {
       return await fetchYahooIntradayCandles(yahooTicker, request);
     } catch (error) {
-      const retryable = /\b(429|500|502|503|504)\b/.test(error.message);
+      const retryable = isRetryableYahooError(error);
       if (!retryable || attempt === MAX_ATTEMPTS) throw error;
 
       const delayMilliseconds = attempt * 1500;
