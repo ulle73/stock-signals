@@ -47,7 +47,7 @@ async function fetchYahooIntradayWithRetry(yahooTicker, request) {
     try {
       return await fetchYahooIntradayCandles(yahooTicker, request);
     } catch (error) {
-      const retryable = /\\b(429|500|502|503|504)\\b/.test(error.message);
+      const retryable = /\b(429|500|502|503|504)\b/.test(error.message);
       if (!retryable || attempt === MAX_ATTEMPTS) throw error;
 
       const delayMilliseconds = attempt * 1500;
