@@ -25,7 +25,10 @@ test('daily workflow fetches 60m data before TF Sync and keeps the signal-qualit
   const fetchJob = workflowJob('fetch-and-calculate-daily', 'calculate-derived-signals');
   const derivedJob = workflowJob('calculate-derived-signals', 'run-daily-backtests');
 
+  assert.match(fetchJob, /id: fetch_intraday_60m/);
+  assert.match(fetchJob, /continue-on-error: true/);
   assert.match(fetchJob, /npm run fetch:intraday-60m/);
+  assert.match(fetchJob, /intraday_60m_fetch_outcome=/);
   assert.match(derivedJob, /npm run calculate:tf-sync/);
   assert.ok(
     derivedJob.indexOf('npm run calculate:tf-sync') < derivedJob.indexOf('npm run calculate:data-quality-gates'),
