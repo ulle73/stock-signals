@@ -4,8 +4,9 @@ import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repo
 import { getLatestOccReportDate, upsertOccDailyVolumeRows } from '../lib/repositories/occ-volume-totals.js';
 import { fetchOccDailyVolumeTotals } from '../lib/sources/occ.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
-import { addDaysToIsoDate, enumerateWeekdayIsoDates } from '../lib/utils/report-dates.js';
-import { getExpectedLatestUsEquityMarketDate, isUsEquityMarketDate } from '../lib/utils/us-market-calendar.js';
+import { addDaysToIsoDate } from '../lib/utils/report-dates.js';
+import { enumerateUsEquityMarketDates, resolveUsEquityReportDates } from '../lib/utils/market-report-dates.js';
+import { getExpectedLatestUsEquityMarketDate } from '../lib/utils/us-market-calendar.js';
 
 ensureEnvLoaded();
 
@@ -23,22 +24,6 @@ const unregisterSignalHandlers = fetchRunGuard.register(process);
 function getTrimmedEnv(name) {
   const value = process.env[name]?.trim();
   return value ? value : null;
-}
-
-function getRecentMarketDates(endDate, count = 20) {
-  const dates = [];
-  let cursor = endDate;
-
-  while (dates.length < count) {
-    if (isUsEquityMarketDate(cursor)) dates.unshift(cursor);
-    cursor = addDaysToIsoDate(cursor, -1);
-  }
-
-  return dates;
-}
-
-function enumerateMarketDates(startDate, endDate) {
-  return enumerateWeekdayIsoDates(startDate, endDate).filter(isUsEquityMarketDate);
 }
 
 function resolveOccReportDates(latestStoredDate) {
@@ -59,16 +44,11 @@ function resolveOccReportDates(latestStoredDate) {
       throw new Error('Both OCC_START_DATE and OCC_END_DATE are required when using a range.');
     }
 
-    return enumerateMarketDates(startDate, endDate);
+    return enumerateUsEquityMarketDates(startDate, endDate);
   }
 
   const expectedDate = getExpectedLatestUsEquityMarketDate();
-
-  if (!latestStoredDate) {
-    return getRecentMarketDates(expectedDate, 20);
-  }
-
-  return enumerateMarketDates(addDaysToIsoDate(latestStoredDate, 1), expectedDate);
+  return resolveUsEquityReportDates(latestStoredDate, expectedDate);
 }
 
 async function run() {
