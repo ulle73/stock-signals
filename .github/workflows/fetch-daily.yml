@@ -157,7 +157,13 @@ jobs:
         run: npm run fetch:daily
 
       - name: Fetch 60-minute intraday candles for active S&P 500 constituents
+        id: fetch_intraday_60m
+        continue-on-error: true
         run: npm run fetch:intraday-60m
+
+      - name: Log intraday fetch outcome
+        if: always()
+        run: echo "intraday_60m_fetch_outcome=${{ steps.fetch_intraday_60m.outcome }}"
 
       - name: Fetch OCC daily volume totals
         run: npm run fetch:occ-volume-totals
