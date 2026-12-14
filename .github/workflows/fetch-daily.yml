@@ -22,8 +22,8 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
   YAHOO_PROXY_DAILY_INITIAL_RANGE: '400d'
   IMPLIED_VOLATILITY_PROXY_RANGE: '400d'
-  EARNINGS_FETCH_CONCURRENCY: '2'
-  EARNINGS_FETCH_DELAY_MS: '1'
+  EARNINGS_FETCH_CONCURRENCY: '1'
+  EARNINGS_FETCH_DELAY_MS: '1000'
   HISTORY_PRUNE_ENABLED: 'true'
   HISTORY_PRUNE_DAILY_DAYS: '400'
   HISTORY_PRUNE_INTRADAY_60M_DAYS: '60'
@@ -141,6 +141,9 @@ jobs:
       - name: Fetch daily market data
         run: npm run fetch:daily
 
+      - name: Fetch 60-minute intraday candles for active S&P 500 constituents
+        run: npm run fetch:intraday-60m
+
       - name: Fetch OCC daily volume totals
         run: npm run fetch:occ-volume-totals
 
@@ -226,6 +229,9 @@ jobs:
 
       - name: Calculate relative strength
         run: npm run calculate:relative-strength
+
+      - name: Calculate multi-timeframe synchronization
+        run: npm run calculate:tf-sync
 
       - name: Calculate signal data quality gates
         run: npm run calculate:data-quality-gates
