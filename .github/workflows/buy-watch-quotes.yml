@@ -1,6 +1,12 @@
 name: STOCKS Buy Watch Quotes (15m)
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/fetch-buy-watch-quotes.js'
+      - '.github/workflows/buy-watch-quotes.yml'
   workflow_dispatch:
   schedule:
     # Four checks/hour on weekdays. Times are UTC; the Node.js script

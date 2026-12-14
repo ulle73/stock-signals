@@ -58,8 +58,34 @@ async function seedNasdaqReference(now) {
   console.log('NDX baseline stored: close of 2026-11-20.');
 }
 
+const MAX_QUOTE_ATTEMPTS = 3;
+
+function sleep(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function fetchYahooIntradayWithRetry(ticker) {
+  for (let attempt = 1; attempt <= MAX_QUOTE_ATTEMPTS; attempt++) {
+    try {
+      return await fetchYahooIntradayCandles(ticker.yahoo, { range: '1d', interval: '5m' });
+    } catch (error) {
+      const retryable = /\b(429|500|502|503|504)\b/.test(error.message);
+      if (!retryable || attempt === MAX_QUOTE_ATTEMPTS) throw error;
+
+      const delayMilliseconds = attempt * 1200;
+      console.warn(
+        'Retrying ' + ticker.symbol + ' after transient Yahoo failure (' +
+        error.message + ') [attempt ' + (attempt + 1) + '/' + MAX_QUOTE_ATTEMPTS + ']'
+      );
+      await sleep(delayMilliseconds);
+    }
+  }
+
+  throw new Error('Exhausted Yahoo intraday retries for ' + ticker.symbol);
+}
+
 async function fetchAndStore(ticker, now) {
-  const rows = await fetchYahooIntradayCandles(ticker.yahoo, { range: '1d', interval: '5m' });
+  const rows = await fetchYahooIntradayWithRetry(ticker);
   const today = marketDate(now);
   const sameSession = rows.filter(row => marketDate(new Date(row.candle_at)) === today
     && Number.isFinite(Number(row.close)) && Number(row.close) > 0);

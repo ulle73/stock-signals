@@ -8,7 +8,8 @@ import { upsertStockIntraday60mPrices } from '../lib/repositories/intraday-price
 import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repositories/fetch-runs.js';
 
 const JOB_NAME = 'fetch_intraday_60m';
-const DEFAULT_CONCURRENCY = 3;
+const DEFAULT_CONCURRENCY = 2;
+const MAX_ATTEMPTS = 3;
 
 const fetchRunGuard = createFetchRunGuard({
   finishRun: finishFetchRun,
@@ -35,6 +36,29 @@ function getFetchOptions() {
     tickerLimit,
     range: getYahooIntraday60mRange(),
   };
+}
+
+function sleep(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function fetchYahooIntradayWithRetry(yahooTicker, request) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      return await fetchYahooIntradayCandles(yahooTicker, request);
+    } catch (error) {
+      const retryable = /\b(429|500|502|503|504)\b/.test(error.message);
+      if (!retryable || attempt === MAX_ATTEMPTS) throw error;
+
+      const delayMilliseconds = attempt * 1500;
+      console.warn(
+        `Retrying 60m ${yahooTicker} after transient failure (${error.message}) [attempt ${attempt + 1}/${MAX_ATTEMPTS}]`
+      );
+      await sleep(delayMilliseconds);
+    }
+  }
+
+  throw new Error(`Exhausted Yahoo 60m retries for ${yahooTicker}`);
 }
 
 async function runWithConcurrency(items, concurrency, worker) {
@@ -95,7 +119,7 @@ async function run() {
         if (index === 0 || (index + 1) % 25 === 0 || index + 1 === constituents.length) {
           console.log(`[${index + 1}/${constituents.length}] Fetching 60m ${item.ticker} (${item.yahoo_ticker})`);
         }
-        const candles = await fetchYahooIntradayCandles(item.yahoo_ticker, {
+        const candles = await fetchYahooIntradayWithRetry(item.yahoo_ticker, {
           range: options.range,
           interval: '60m',
         });
