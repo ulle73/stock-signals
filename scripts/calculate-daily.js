@@ -15,6 +15,7 @@ import {
   finalizeMarketBreadthRows,
 } from '../lib/utils/market-breadth.js';
 import { upsertMarketBreadthDaily } from '../lib/repositories/breadth.js';
+import { getActiveConstituents } from '../lib/repositories/constituents.js';
 import {
   getPlceShortVolumeIndicatorRows,
   getPriceHistoryForIndicators,
@@ -97,18 +98,24 @@ async function run() {
       console.log(`CALCULATE_TICKER_LIMIT=${options.tickerLimit}; limiting indicator calculation for local test.`);
     }
 
-    const [priceRows, plceShortVolumeRows] = await Promise.all([
+    const shouldBuildBreadth = !options.ticker && !options.tickerLimit;
+    const [priceRows, plceShortVolumeRows, activeConstituents] = await Promise.all([
       getPriceHistoryForIndicators(options),
       getPlceShortVolumeIndicatorRows(),
+      shouldBuildBreadth ? getActiveConstituents() : Promise.resolve([]),
     ]);
     if (!priceRows.length) throw new Error('No stock price history found for indicator calculation.');
+
+    const activeConstituentTickers = new Set(activeConstituents.map((row) => row.ticker));
+    if (shouldBuildBreadth && activeConstituentTickers.size < 480) {
+      throw new Error(`Refusing to rebuild market breadth with an incomplete active S&P 500 universe (${activeConstituentTickers.size} tickers).`);
+    }
 
     const failedTickers = [];
     let rowsCalculated = 0;
     let successfulTickers = 0;
     let attemptedTickers = 0;
     const totalTickers = new Set(priceRows.map((row) => row.ticker)).size;
-    const shouldBuildBreadth = !options.ticker && !options.tickerLimit;
     const breadthAccumulator = shouldBuildBreadth ? createMarketBreadthAccumulator() : null;
     let currentTicker = null;
     let currentRows = [];
@@ -123,7 +130,7 @@ async function run() {
         const { indicators, inserted } = await processTickerRows(currentRows, plceShortVolumeRows);
         rowsCalculated += inserted;
         successfulTickers += 1;
-        if (breadthAccumulator) accumulateMarketBreadth(breadthAccumulator, indicators);
+        if (breadthAccumulator) accumulateMarketBreadth(breadthAccumulator, indicators, activeConstituentTickers);
       } catch (error) {
         console.warn(`Failed indicator calculation for ${currentTicker}: ${error.message}`);
         failedTickers.push({ ticker: currentTicker, error: error.message });
