@@ -44,7 +44,19 @@ async function run() {
     const sourceRows = await getTfSyncSourceRows(options);
 
     if (!sourceRows.length) {
-      throw new Error('No TF Sync source rows found. Run fetch:intraday-60m first.');
+      await fetchRunGuard.finish('partial_success', {
+        totalItems: 0,
+        successfulItems: 0,
+        failedItems: 0,
+        metadata: {
+          sourceRowsRead: 0,
+          tfSyncRowsCalculated: 0,
+          options,
+          reason: 'No intraday 60m source rows; TF Sync skipped and its data-quality gate remains blocked.',
+        },
+      });
+      console.warn('No TF Sync source rows found. Skipping TF Sync without stopping unrelated daily signals.');
+      return;
     }
 
     const indicatorRows = buildTfSyncIndicatorRows(sourceRows);
