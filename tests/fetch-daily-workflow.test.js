@@ -19,3 +19,19 @@ test('daily workflow exposes and routes the refresh execution mode', () => {
   assert.match(derivedJob, /execution_mode == 'calculate_only'/);
   assert.doesNotMatch(derivedJob, /npm run fetch:/);
 });
+
+
+test('daily workflow fetches 60m data before TF Sync and keeps optional fetch from blocking the pipeline', () => {
+  const fetchJob = workflowJob('fetch-and-calculate-daily', 'calculate-derived-signals');
+  const derivedJob = workflowJob('calculate-derived-signals', 'run-daily-backtests');
+
+  assert.match(fetchJob, /id: fetch_intraday_60m/);
+  assert.match(fetchJob, /continue-on-error: true/);
+  assert.match(fetchJob, /npm run fetch:intraday-60m/);
+  assert.match(fetchJob, /intraday_60m_fetch_outcome=/);
+  assert.match(derivedJob, /npm run calculate:tf-sync/);
+  assert.ok(
+    derivedJob.indexOf('npm run calculate:tf-sync') < derivedJob.indexOf('npm run calculate:data-quality-gates'),
+    'TF Sync must run before the data-quality gate is calculated'
+  );
+});

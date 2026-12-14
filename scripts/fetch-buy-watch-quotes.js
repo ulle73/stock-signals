@@ -6,6 +6,7 @@
 import { ensureEnvLoaded } from '../lib/env.js';
 import { query, closePool } from '../lib/db.js';
 import { fetchYahooDailyCandles, fetchYahooIntradayCandles } from '../lib/sources/yahoo.js';
+import { isRetryableYahooError } from '../lib/utils/yahoo-retry.js';
 
 const BASE_DATE = '2026-11-20';
 const TICKERS = [
@@ -69,7 +70,7 @@ async function fetchYahooIntradayWithRetry(ticker) {
     try {
       return await fetchYahooIntradayCandles(ticker.yahoo, { range: '1d', interval: '5m' });
     } catch (error) {
-      const retryable = /\b(429|500|502|503|504)\b/.test(error.message);
+      const retryable = isRetryableYahooError(error);
       if (!retryable || attempt === MAX_QUOTE_ATTEMPTS) throw error;
 
       const delayMilliseconds = attempt * 1200;
