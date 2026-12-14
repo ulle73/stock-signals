@@ -4,7 +4,8 @@ import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repo
 import { getLatestOccReportDate, upsertOccDailyVolumeRows } from '../lib/repositories/occ-volume-totals.js';
 import { fetchOccDailyVolumeTotals } from '../lib/sources/occ.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
-import { addDaysToIsoDate, enumerateWeekdayIsoDates, getTodayIsoDate } from '../lib/utils/report-dates.js';
+import { addDaysToIsoDate, enumerateWeekdayIsoDates } from '../lib/utils/report-dates.js';
+import { getExpectedLatestUsEquityMarketDate, isUsEquityMarketDate } from '../lib/utils/us-market-calendar.js';
 
 ensureEnvLoaded();
 
@@ -22,6 +23,22 @@ const unregisterSignalHandlers = fetchRunGuard.register(process);
 function getTrimmedEnv(name) {
   const value = process.env[name]?.trim();
   return value ? value : null;
+}
+
+function getRecentMarketDates(endDate, count = 20) {
+  const dates = [];
+  let cursor = endDate;
+
+  while (dates.length < count) {
+    if (isUsEquityMarketDate(cursor)) dates.unshift(cursor);
+    cursor = addDaysToIsoDate(cursor, -1);
+  }
+
+  return dates;
+}
+
+function enumerateMarketDates(startDate, endDate) {
+  return enumerateWeekdayIsoDates(startDate, endDate).filter(isUsEquityMarketDate);
 }
 
 function resolveOccReportDates(latestStoredDate) {
@@ -42,16 +59,16 @@ function resolveOccReportDates(latestStoredDate) {
       throw new Error('Both OCC_START_DATE and OCC_END_DATE are required when using a range.');
     }
 
-    return enumerateWeekdayIsoDates(startDate, endDate);
+    return enumerateMarketDates(startDate, endDate);
   }
 
-  const today = getTodayIsoDate();
+  const expectedDate = getExpectedLatestUsEquityMarketDate();
 
   if (!latestStoredDate) {
-    return [today];
+    return getRecentMarketDates(expectedDate, 20);
   }
 
-  return enumerateWeekdayIsoDates(addDaysToIsoDate(latestStoredDate, 1), today);
+  return enumerateMarketDates(addDaysToIsoDate(latestStoredDate, 1), expectedDate);
 }
 
 async function run() {
@@ -103,7 +120,9 @@ async function run() {
       }
     }
 
-    const status = failedDates.length ? 'partial_success' : 'success';
+    const status = failedDates.length || successfulDates === 0 || skippedDates.length > 0
+      ? 'partial_success'
+      : 'success';
     await fetchRunGuard.finish(status, {
       totalItems: reportDates.length,
       successfulItems: successfulDates,
