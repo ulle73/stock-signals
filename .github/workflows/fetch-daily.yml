@@ -12,6 +12,8 @@ on:
       - 'scripts/fetch-occ-volume-totals.js'
       - 'scripts/fetch-intraday-60m.js'
       - 'scripts/calculate-tf-sync.js'
+      - 'scripts/calculate-daily.js'
+      - 'lib/utils/market-breadth.js'
       - '.github/workflows/fetch-daily.yml'
   workflow_dispatch:
     inputs:
