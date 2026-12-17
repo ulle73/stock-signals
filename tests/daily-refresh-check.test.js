@@ -37,6 +37,7 @@ test('daily refresh check requests rerun when raw prices are stale', () => {
     [
       'stock_daily_prices',
       'benchmark_daily_prices:SPY',
+      'market_series:SP500+VIXCLS',
       'market_signal_daily',
       'position_signal_daily',
     ]

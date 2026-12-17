@@ -17,6 +17,13 @@ async function loadRefreshSnapshot(expectedLatestMarketDate) {
     `select
        (select max(date)::text from stock_daily_prices) as latest_price_date,
        (select max(date)::text from benchmark_daily_prices where ticker = 'SPY') as latest_benchmark_date,
+       (select case when count(*) = 2 then min(latest_date)::text end
+          from (
+            select series_id, max(date) as latest_date
+            from market_series_daily
+            where series_id in ('SP500', 'VIXCLS')
+            group by series_id
+          ) required_market_series) as latest_market_series_date,
        (select max(date)::text from market_signal_daily) as latest_market_signal_date,
        (select max(date)::text from position_signal_daily) as latest_position_signal_date,
        (select count(distinct ticker)::int from stock_daily_prices where date = $1::date) as price_ticker_count_for_expected_date,
@@ -34,6 +41,7 @@ async function run() {
   const decision = buildDailyRefreshDecision({
     latestPriceDate: snapshot.latest_price_date,
     latestBenchmarkDate: snapshot.latest_benchmark_date,
+    latestMarketSeriesDate: snapshot.latest_market_series_date,
     latestMarketSignalDate: snapshot.latest_market_signal_date,
     latestPositionSignalDate: snapshot.latest_position_signal_date,
     priceTickerCountForExpectedDate: snapshot.price_ticker_count_for_expected_date,
@@ -51,6 +59,7 @@ async function run() {
     expectedLatestMarketDate: decision.expectedLatestMarketDate,
     latestPriceDate: snapshot.latest_price_date ?? null,
     latestBenchmarkDate: snapshot.latest_benchmark_date ?? null,
+    latestMarketSeriesDate: snapshot.latest_market_series_date ?? null,
     latestMarketSignalDate: snapshot.latest_market_signal_date ?? null,
     latestPositionSignalDate: snapshot.latest_position_signal_date ?? null,
     priceTickerCountForExpectedDate: snapshot.price_ticker_count_for_expected_date ?? null,
