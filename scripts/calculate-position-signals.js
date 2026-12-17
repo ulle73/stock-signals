@@ -1,7 +1,7 @@
 import { closePool } from '../lib/db.js';
 import { ensureEnvLoaded } from '../lib/env.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
-import { assertPositionSignalInputsFresh, buildPositionSignalRowsFromSources } from '../lib/utils/position-signals.js';
+import { assertPositionSignalInputsFresh, buildPositionSignalRowsFromSources, filterPositionSignalSourcesThroughDate } from '../lib/utils/position-signals.js';
 import { getPositionSignalSourceRows, upsertPositionSignals } from '../lib/repositories/position-signals.js';
 import { getSignalDataQualityRows } from '../lib/repositories/signal-data-quality.js';
 import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repositories/fetch-runs.js';
@@ -28,11 +28,17 @@ async function run() {
   try {
     const sourceRows = await getPositionSignalSourceRows();
     const dataQualityRows = await getSignalDataQualityRows({ limit: 200 });
+    const latestQualityDate = dataQualityRows.reduce(
+      (latest, row) => row.date && (!latest || row.date > latest) ? row.date : latest,
+      null
+    );
+    // Never publish position signals for a market date that has not passed its quality gates yet.
+    const eligibleSourceRows = filterPositionSignalSourcesThroughDate(sourceRows, latestQualityDate);
     const inputQuality = assertPositionSignalInputsFresh({
-      positionFactRows: sourceRows.positionFactRows,
+      positionFactRows: eligibleSourceRows.positionFactRows,
       dataQualityRows,
     });
-    const signalRows = buildPositionSignalRowsFromSources(sourceRows);
+    const signalRows = buildPositionSignalRowsFromSources(eligibleSourceRows);
     const inserted = await upsertPositionSignals(signalRows);
 
     await fetchRunGuard.finish('success', {
@@ -41,7 +47,10 @@ async function run() {
       failedItems: 0,
       metadata: {
         positionFactsRead: sourceRows.positionFactRows.length,
+        positionFactsUsed: eligibleSourceRows.positionFactRows.length,
         marketSignalsRead: sourceRows.marketSignalRows.length,
+        marketSignalsUsed: eligibleSourceRows.marketSignalRows.length,
+        excludedFuturePositionFactRows: sourceRows.positionFactRows.length - eligibleSourceRows.positionFactRows.length,
         positionSignalsCalculated: signalRows.length,
         positionSignalInputQuality: inputQuality,
       },

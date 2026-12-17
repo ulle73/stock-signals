@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertPositionSignalInputsFresh, buildPositionSignalRowsFromSources } from '../lib/utils/position-signals.js';
+import { assertPositionSignalInputsFresh, buildPositionSignalRowsFromSources, filterPositionSignalSourcesThroughDate } from '../lib/utils/position-signals.js';
 
 test('buildPositionSignalRowsFromSources requires a 2-day 4-flag hard-risk cluster before going fully to cash', () => {
   const positionFactRows = [
@@ -301,4 +301,47 @@ test('position signal inputs block when the quality snapshot is missing or dated
     }),
     /does not match latest data-quality date/
   );
+});
+
+
+test('position signal inputs exclude future rows until that market date has passed its quality gates', () => {
+  const sourceRows = {
+    positionFactRows: [
+      { date: '2026-12-16' },
+      { date: '2026-12-17' },
+    ],
+    marketSignalRows: [
+      { date: '2026-12-16' },
+      { date: '2026-12-17' },
+    ],
+  };
+  const dataQualityRows = [
+    { date: '2026-12-16', gate_key: 'stock_daily_prices_freshness', status: 'pass' },
+    { date: '2026-12-16', gate_key: 'benchmark_spy_freshness', status: 'pass' },
+    { date: '2026-12-16', gate_key: 'market_signal_freshness', status: 'pass' },
+    { date: '2026-12-16', gate_key: 'position_facts_freshness', status: 'pass' },
+  ];
+
+  const eligibleSourceRows = filterPositionSignalSourcesThroughDate(sourceRows, '2026-12-16');
+
+  assert.deepEqual(eligibleSourceRows, {
+    positionFactRows: [{ date: '2026-12-16' }],
+    marketSignalRows: [{ date: '2026-12-16' }],
+  });
+  assert.equal(
+    assertPositionSignalInputsFresh({
+      positionFactRows: eligibleSourceRows.positionFactRows,
+      dataQualityRows,
+    }).date,
+    '2026-12-16'
+  );
+});
+
+test('position signal source filtering leaves all rows untouched when no quality date exists', () => {
+  const sourceRows = {
+    positionFactRows: [{ date: '2026-12-16' }, { date: '2026-12-17' }],
+    marketSignalRows: [{ date: '2026-12-16' }, { date: '2026-12-17' }],
+  };
+
+  assert.equal(filterPositionSignalSourcesThroughDate(sourceRows, null), sourceRows);
 });
