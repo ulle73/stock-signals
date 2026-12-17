@@ -71,18 +71,29 @@ async function run() {
     }
 
     const inserted = await upsertExternalBreadthRows(rows);
-    const status = failedSeries.length ? 'partial_success' : 'success';
+    const status = rows.length === 0
+      ? 'failure'
+      : failedSeries.length
+        ? 'partial_success'
+        : 'success';
 
     await fetchRunGuard.finish(status, {
       totalItems: BARCHART_BREADTH_SERIES.length,
       successfulItems: rows.length,
       failedItems: failedSeries.length,
+      errorMessage: status === 'failure'
+        ? 'No configured Barchart breadth series could be fetched'
+        : null,
       metadata: {
         snapshotDate,
         rowsInserted: inserted,
         failedSeries,
       },
     });
+
+    if (status === 'failure') {
+      process.exitCode = 1;
+    }
 
     console.log(`fetch-barchart-breadth completed with status: ${status}`);
     console.log(`Successful breadth series: ${rows.length}/${BARCHART_BREADTH_SERIES.length}`);

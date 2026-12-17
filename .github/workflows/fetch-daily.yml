@@ -20,9 +20,6 @@ on:
       - 'lib/repositories/signal-data-quality.js'
       - 'lib/utils/data-quality-gates.js'
       - 'scripts/calculate-data-quality-gates.js'
-      - 'tests/r3tw-mmtw-20dma-breadth-barchart.test.js'
-      - 'tests/data-quality-gates.test.js'
-      - 'tests/signal-data-quality-upserts.test.js'
       - '.github/workflows/fetch-daily.yml'
   workflow_dispatch:
     inputs:
