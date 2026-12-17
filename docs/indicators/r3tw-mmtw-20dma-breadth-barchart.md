@@ -3,7 +3,7 @@
 ## Status
 
 Status: implemented
-Implemented commit: uncommitted
+Implementation PR: https://github.com/ulle73/stock-signals/pull/28 (pending merge)
 Barchart R3TW data verification: partial
 Barchart MMTW data verification: partial
 TradingView verification: pending
@@ -102,9 +102,18 @@ lib/repositories/barchart-breadth.js
 scripts/fetch-barchart-breadth.js
 ```
 
-The existing `fetch:daily` pipeline should remain untouched unless explicitly approved.
+The existing `fetch:daily` pipeline remains unchanged apart from the optional Barchart step: it installs Chromium and continues if the auxiliary Barchart fetch fails, so core market-data calculations are not blocked.
 
 If historical daily values are not available from the public page, start by storing the daily latest value when the script runs after market close. Later, historical backfill can be added if a reliable source is found.
+
+## Current ingestion safeguards
+
+- The production scraper uses Playwright to read the rendered page text; raw HTTP HTML is not sufficient because the quote header is client-rendered.
+- The parser reads the first `Last Price` in the requested symbol's quote header and stops before the later `Key Turning Points` section. Values outside 0–100 are rejected.
+- A daily value is only stored after 17:30 America/New_York on a US equity market day. A manual `BARCHART_BREADTH_DATE` must equal the latest completed session; current quotes are never backdated.
+- The `r3tw_mmtw_breadth_freshness` gate requires both series for the expected date. One missed session is a warning; missing, partial, or older pairs are blocked. This is an auxiliary gate and does not change core position sizing.
+- Crossovers are evaluated only across consecutive US equity market sessions. The first pair after a data gap is a new baseline, so the September-to-December gap cannot generate a false buy.
+- No historical values are fabricated or backfilled. The source remains partially verified until a current pair is compared with Barchart and a signal date is checked against TradingView.
 
 ## Suggested database table
 
