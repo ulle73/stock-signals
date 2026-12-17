@@ -66,12 +66,32 @@ test('parseBarchartBreadthPage accepts a split-line Last Price and rejects block
     symbol: '$R3TW',
     sourceUrl: 'https://www.barchart.com/stocks/quotes/%24R3TW',
     snapshotDate: '2026-05-07',
-    pageText: 'Russell 3000 Stocks Above 20-Day Average ($R3TW)\\nLast Price 125.4',
+    pageText: 'Russell 3000 Stocks Above 20-Day Average ($R3TW)\nLast Price 125.4',
   }), /0.*100|range|R3TW|Barchart/i);
+
+  assert.throws(() => parseBarchartBreadthPage({
+    seriesKey: 'R3TW',
+    symbol: '$R3TW',
+    sourceUrl: 'https://www.barchart.com/stocks/quotes/%24R3TW',
+    snapshotDate: '2026-05-07',
+    pageText: `Percent of Stocks Above 20-Day Average ($MMTW)
+Last Price 53.72`,
+  }), /requested Barchart symbol/i);
+
+  assert.throws(() => parseBarchartBreadthPage({
+    seriesKey: 'R3TW',
+    symbol: '$R3TW',
+    sourceUrl: 'https://www.barchart.com/stocks/quotes/%24R3TW',
+    snapshotDate: '2026-05-07',
+    pageText: `Russell 3000 Stocks Above 20-Day Average ($R3TW)
+Key Turning Points
+Last Price 53.52`,
+  }), /quote-header Last Price/i);
+
 });
 
 test('fetchBarchartBreadthSeries reads the rendered browser page and closes the page', async () => {
-  const pageText = 'Russell 3000 Stocks Above 20-Day Average ($R3TW)\\nLast Price 53.52';
+  const pageText = `Russell 3000 Stocks Above 20-Day Average ($R3TW)\nLast Price 53.52`;
   let navigatedUrl = null;
   let pageClosed = false;
   const page = {
@@ -134,6 +154,23 @@ test('Barchart snapshot decision skips before close and refuses to backdate a li
     now: new Date('2026-12-17T22:30:00.000Z'),
     configuredDate: '2026-12-16',
   }), /latest completed US equity market date/i);
+
+  assert.deepEqual(
+    barchartBreadthSource.getBarchartSnapshotDecision({
+      now: new Date('2026-12-19T23:00:00.000Z'),
+    }),
+    {
+      snapshotDate: '2026-12-18',
+      shouldFetch: false,
+      reason: 'market_close_not_reached',
+    }
+  );
+
+  assert.throws(() => barchartBreadthSource.getBarchartSnapshotDecision({
+    now: new Date('2026-12-19T23:00:00.000Z'),
+    configuredDate: '2026-12-19',
+  }), /must be a US equity market date/i);
+
 });
 
 test('buildExternalBreadthUpsertStatements stores raw Barchart breadth values for R3TW and MMTW', () => {
@@ -190,8 +227,8 @@ test('buildR3twMmtw20dmaBreadthIndicatorRows requires both R3TW and MMTW to cros
     { date: '2026-05-07', series_key: 'MMTW', value: 20.1 },
     { date: '2026-05-08', series_key: 'R3TW', value: 19.5 },
     { date: '2026-05-08', series_key: 'MMTW', value: 19.5 },
-    { date: '2026-05-09', series_key: 'R3TW', value: 21.1 },
-    { date: '2026-05-09', series_key: 'MMTW', value: 20.2 },
+    { date: '2026-05-11', series_key: 'R3TW', value: 21.1 },
+    { date: '2026-05-11', series_key: 'MMTW', value: 20.2 },
   ];
 
   const indicatorRows = buildR3twMmtw20dmaBreadthIndicatorRows(rows);
@@ -232,7 +269,7 @@ test('buildR3twMmtw20dmaBreadthIndicatorRows requires both R3TW and MMTW to cros
       r3tw_mmtw_signal: 'none',
     },
     {
-      date: '2026-05-09',
+      date: '2026-05-11',
       r3tw_cross_up_20: true,
       mmtw_cross_up_20: true,
       r3tw_mmtw_buy_signal: true,
@@ -270,7 +307,7 @@ test('buildR3twMmtw20dmaBreadthIndicatorRows does not create crossovers across m
 test('buildR3twMmtw20dmaBreadthIndicatorUpsertStatements stores raw crossover values and signal fields', () => {
   const rows = [
     {
-      date: '2026-05-09',
+      date: '2026-05-11',
       r3tw_value: 21.1,
       mmtw_value: 20.2,
       r3tw_cross_up_20: true,
@@ -285,7 +322,7 @@ test('buildR3twMmtw20dmaBreadthIndicatorUpsertStatements stores raw crossover va
   assert.equal(statements.length, 1);
   assert.match(statements[0].sql, /insert into r3tw_mmtw_20dma_breadth_indicator_daily/i);
   assert.deepEqual(statements[0].params, [
-    '2026-05-09',
+    '2026-05-11',
     '21.1',
     '20.2',
     true,

@@ -74,6 +74,8 @@ async function run() {
         priceCoverageCount: snapshot.priceTickerCountForDate,
         relativeStrengthCoverageCount: snapshot.relativeStrengthTickerCountForDate,
         intradayCoverageCount: snapshot.intradayTickerCountForDate,
+        latestR3twMmtwBreadthDate: snapshot.latestR3twMmtwBreadthDate,
+        r3twMmtwBreadthSeriesCountForDate: snapshot.r3twMmtwBreadthSeriesCountForDate,
       },
     });
 

@@ -299,8 +299,10 @@ De externa indikatorvägarna och ett separat breadth-modellager körs isolerat o
 - `npm run calculate:cvol-call-volume` bygger `cvol_call_volume_indicator_daily`
 - `npm run fetch:finra-short-volume` hämtar FINRA PLCE short volume till `finra_daily_short_volume`
 - `npm run calculate:plce-short-volume` bygger `plce_short_volume_indicator_daily`
-- `npm run fetch:barchart-breadth` hämtar dagens `$R3TW` och `$MMTW` från Barchart till `external_breadth_daily`
-- `npm run calculate:r3tw-mmtw-breadth` bygger `r3tw_mmtw_20dma_breadth_indicator_daily`
+- `npm run fetch:barchart-breadth` hämtar `$R3TW` och `$MMTW` från renderade Barchart-sidor via Playwright till `external_breadth_daily`
+- Barchart snapshots hämtas först efter 17:30 America/New_York; `BARCHART_BREADTH_DATE` får bara matcha senast avslutade US-session
+- `npm run calculate:r3tw-mmtw-breadth` bygger `r3tw_mmtw_20dma_breadth_indicator_daily` och räknar inte crossovers över saknade US-handelssessioner
+- `r3tw_mmtw_breadth_freshness` kräver båda serierna för förväntat datum, varnar efter en missad session och blockerar äldre/ofullständiga par
 - `npm run fetch:implied-volatility-proxy` hämtar ett separat cross-asset-universum med underliggande Yahoo-priser och Yahoo/Cboe-volatilitetsproxyserier till `implied_volatility_proxy_source_daily`
 - `npm run fetch:gex-dex` hämtar GammaLens GEX/DEX-snapshots för `SPY,QQQ` som standard till `gex_dex_source_snapshots` och `gex_dex_strike_snapshots`
 - `npm run calculate:gex-dex-signals` bygger det separata kontextlagret `gex_dex_signal_snapshots` med `range`, `flip_risk`, `expansion`, `neutral` eller `unknown`
@@ -313,7 +315,13 @@ Miljövariabler för manuella körningar:
 
 - `OCC_REPORT_DATE` eller `OCC_START_DATE` + `OCC_END_DATE`
 - `FINRA_SHORT_VOLUME_DATE` eller `FINRA_SHORT_VOLUME_START_DATE` + `FINRA_SHORT_VOLUME_END_DATE`
-- `BARCHART_BREADTH_DATE`
+- `BARCHART_BREADTH_DATE` (måste vara senast avslutade US-session; en live quote får inte backdateras)
+
+För lokal Barchart-hämtning installeras Playwrights Chromium en gång:
+
+```bash
+npx playwright install chromium
+```
 - `IMPLIED_VOLATILITY_PROXY_RANGE` (default `800d`)
 - `YAHOO_PROXY_DAILY_INITIAL_RANGE` (default `10y` för symboler som saknas i proxy-tabellen)
 - `YAHOO_PROXY_DAILY_RANGE` (default `400d` för löpande uppdatering av redan backfillade proxy-symboler)
