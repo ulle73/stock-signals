@@ -80,8 +80,8 @@ test('getSignalDataQualitySourceSnapshot returns complete-pair freshness and exp
   });
 
   assert.match(receivedSql, /external_breadth_daily/);
-  assert.match(receivedSql, /having count\\(distinct series_key\\) = 2/i);
-  assert.match(receivedSql, /where date = \\$1::date/i);
+  assert.ok(receivedSql.includes('having count(distinct series_key) = 2'));
+  assert.ok(receivedSql.includes('where date = $1::date'));
   assert.equal(snapshot.latestR3twMmtwBreadthDate, '2026-06-23');
   assert.equal(snapshot.r3twMmtwBreadthSeriesCountForDate, 1);
   assert.deepEqual(snapshot.r3twMmtwBreadthMissingSeriesKeys, ['MMTW']);
