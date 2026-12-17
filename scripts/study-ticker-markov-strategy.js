@@ -27,6 +27,10 @@ async function run() {
     throw new Error('No ticker Markov rows found. Run npm run calculate:ticker-markov first.');
   }
 
+  if (!sourceRows.benchmarkRows?.length) {
+    throw new Error('No SPY benchmark rows found in benchmark_daily_prices.');
+  }
+
   const study = buildTickerMarkovStrategyStudy({
     ...sourceRows,
     spreadBps,

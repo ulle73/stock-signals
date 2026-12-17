@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateDailyStrategyReturn,
   calculateDrawdown,
+  calculateSortinoLike,
   deriveAdjustedOpen,
 } from '../lib/utils/backtest-math.js';
 
@@ -130,4 +131,16 @@ test('calculateDailyStrategyReturn supports partial allocations and open rebalan
 test('calculateDrawdown returns percentage drop from the running peak', () => {
   assert.equal(calculateDrawdown(120, 150), -20);
   assert.equal(calculateDrawdown(150, 150), 0);
+});
+
+test('calculateSortinoLike uses downside deviation against a zero minimum acceptable return', () => {
+  const returns = [0.02, -0.01, 0.01, -0.03];
+  const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
+  const downsideDeviation = Math.sqrt(
+    returns.reduce((sum, value) => sum + (Math.min(value, 0) ** 2), 0) / returns.length
+  );
+  const expected = Number(((mean / downsideDeviation) * Math.sqrt(252)).toFixed(6));
+
+  assert.equal(calculateSortinoLike(returns), expected);
+  assert.equal(calculateSortinoLike([0.01, 0.02, 0.03]), null);
 });

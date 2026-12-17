@@ -1,0 +1,15 @@
+{
+  "name": "market_regime_risk_on_forward_oos",
+  "studyType": "forward_horizon",
+  "returnInstrument": "SPY",
+  "maxHorizonDays": 60,
+  "entryDelayBars": 1,
+  "minBarsBetweenEvents": 0,
+  "allowOverlappingEvents": false,
+  "eventMode": "signal_start",
+  "conditionMode": "ALL",
+  "outOfSampleStartDate": "2024-01-02",
+  "conditions": [
+    { "field": "market.signal", "operator": "changed_to", "value": "risk_on" }
+  ]
+}

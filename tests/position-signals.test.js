@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPositionSignalRowsFromSources } from '../lib/utils/position-signals.js';
+import { assertPositionSignalInputsFresh, buildPositionSignalRowsFromSources } from '../lib/utils/position-signals.js';
 
 test('buildPositionSignalRowsFromSources requires a 2-day 4-flag hard-risk cluster before going fully to cash', () => {
   const positionFactRows = [
@@ -249,5 +249,56 @@ test('buildPositionSignalRowsFromSources scales down after sustained 3+ hard fla
       { date: '2026-05-10', hard_risk_off_count: 0, raw_target_equity_weight_pct: 100, target_equity_weight_pct: 25, reason_summary: 'persistence_hold_for_increase', persistence_direction: 'increase', persistence_streak_days: 4, persistence_required_days: 5 },
       { date: '2026-05-11', hard_risk_off_count: 0, raw_target_equity_weight_pct: 100, target_equity_weight_pct: 100, reason_summary: 'supportive_macro_and_breadth', persistence_direction: 'none', persistence_streak_days: 0, persistence_required_days: 0 },
     ]
+  );
+});
+
+test('position signal inputs require current PASS gates for all critical dependencies', () => {
+  const positionFactRows = [{ date: '2026-12-16' }];
+  const dataQualityRows = [
+    { date: '2026-12-16', gate_key: 'stock_daily_prices_freshness', status: 'pass' },
+    { date: '2026-12-16', gate_key: 'benchmark_spy_freshness', status: 'pass' },
+    { date: '2026-12-16', gate_key: 'market_signal_freshness', status: 'pass' },
+    { date: '2026-12-16', gate_key: 'position_facts_freshness', status: 'pass' },
+  ];
+
+  assert.deepEqual(
+    assertPositionSignalInputsFresh({ positionFactRows, dataQualityRows }),
+    {
+      date: '2026-12-16',
+      requiredGates: [
+        'stock_daily_prices_freshness',
+        'benchmark_spy_freshness',
+        'market_signal_freshness',
+        'position_facts_freshness',
+      ],
+    }
+  );
+
+  assert.throws(
+    () => assertPositionSignalInputsFresh({
+      positionFactRows,
+      dataQualityRows: dataQualityRows.map((row) =>
+        row.gate_key === 'market_signal_freshness' ? { ...row, status: 'block' } : row
+      ),
+    }),
+    /market_signal_freshness=block/
+  );
+});
+
+test('position signal inputs block when the quality snapshot is missing or dated differently', () => {
+  assert.throws(
+    () => assertPositionSignalInputsFresh({
+      positionFactRows: [{ date: '2026-12-16' }],
+      dataQualityRows: [],
+    }),
+    /latest data-quality date missing/
+  );
+
+  assert.throws(
+    () => assertPositionSignalInputsFresh({
+      positionFactRows: [{ date: '2026-12-16' }],
+      dataQualityRows: [{ date: '2026-12-15', gate_key: 'market_signal_freshness', status: 'pass' }],
+    }),
+    /does not match latest data-quality date/
   );
 });

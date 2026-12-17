@@ -256,6 +256,9 @@ jobs:
       - name: Calculate multi-timeframe synchronization
         run: npm run calculate:tf-sync
 
+      - name: Calculate position facts
+        run: npm run calculate:position-facts
+
       - name: Calculate signal data quality gates
         run: npm run calculate:data-quality-gates
 
@@ -276,9 +279,6 @@ jobs:
 
       - name: Study ticker Markov strategies
         run: npm run study:ticker-markov
-
-      - name: Calculate position facts
-        run: npm run calculate:position-facts
 
       - name: Calculate position signals
         run: npm run calculate:position-signals

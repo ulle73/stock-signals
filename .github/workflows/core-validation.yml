@@ -1,0 +1,74 @@
+name: Core Validation
+
+on:
+  pull_request:
+    paths:
+      - 'lib/utils/yahoo-retry.js'
+      - 'lib/sources/yahoo.js'
+      - 'lib/utils/data-quality-gates.js'
+      - 'lib/utils/position-signals.js'
+      - 'lib/utils/backtest-engine.js'
+      - 'lib/utils/ticker-markov-strategy-study.js'
+      - 'lib/utils/forward-return-study.js'
+      - 'lib/utils/signal-study-config.js'
+      - 'lib/repositories/signal-data-quality.js'
+      - 'lib/repositories/ticker-markov-strategy-studies.js'
+      - 'scripts/fetch-daily.js'
+      - 'scripts/calculate-position-signals.js'
+      - 'scripts/study-ticker-markov-strategy.js'
+      - 'studies/examples/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+  push:
+    branches:
+      - main
+    paths:
+      - 'lib/utils/yahoo-retry.js'
+      - 'lib/sources/yahoo.js'
+      - 'lib/utils/data-quality-gates.js'
+      - 'lib/utils/position-signals.js'
+      - 'lib/utils/backtest-engine.js'
+      - 'lib/utils/ticker-markov-strategy-study.js'
+      - 'lib/utils/forward-return-study.js'
+      - 'lib/utils/signal-study-config.js'
+      - 'lib/repositories/signal-data-quality.js'
+      - 'lib/repositories/ticker-markov-strategy-studies.js'
+      - 'scripts/fetch-daily.js'
+      - 'scripts/calculate-position-signals.js'
+      - 'scripts/study-ticker-markov-strategy.js'
+      - 'studies/examples/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+
+jobs:
+  core-regression-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run focused core regression tests
+        run: >
+          node --test
+          tests/yahoo-retry.test.js
+          tests/fetch-daily-resilience.test.js
+          tests/fetch-daily-workflow.test.js
+          tests/data-quality-gates.test.js
+          tests/position-signals.test.js
+          tests/backtest-math.test.js
+          tests/backtest-daily.test.js
+          tests/ticker-markov-strategy-study.test.js
+          tests/forward-return-study.test.js
+          tests/signal-study-config.test.js

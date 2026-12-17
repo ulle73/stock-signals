@@ -25,7 +25,8 @@ import {
 } from '../lib/utils/yahoo-fetch-circuit.js';
 
 const BENCHMARK_TICKERS = ['SPY', 'QQQ'];
-const DEFAULT_CONCURRENCY = 5;
+// Yahoo rate-limited the previous five-worker burst; keep the default conservative.
+const DEFAULT_CONCURRENCY = 2;
 const fetchRunGuard = createFetchRunGuard({
   finishRun: finishFetchRun,
   closePool,
