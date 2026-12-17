@@ -102,7 +102,7 @@ lib/repositories/barchart-breadth.js
 scripts/fetch-barchart-breadth.js
 ```
 
-The existing `fetch:daily` pipeline should remain untouched unless explicitly approved.
+The existing `fetch:daily` pipeline remains unchanged apart from the optional Barchart step: it installs Chromium and continues if the auxiliary Barchart fetch fails, so core market-data calculations are not blocked.
 
 If historical daily values are not available from the public page, start by storing the daily latest value when the script runs after market close. Later, historical backfill can be added if a reliable source is found.
 

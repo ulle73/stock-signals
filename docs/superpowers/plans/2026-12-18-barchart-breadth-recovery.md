@@ -45,12 +45,12 @@
 - `fetchBarchartBreadthSeries({ seriesKey, symbol, sourceUrl, snapshotDate, browser })` reads a rendered quote page and returns that row.
 - `getBarchartSnapshotDecision({ now, configuredDate })` returns `{ snapshotDate, shouldFetch, reason }`.
 
-- [ ] **Step 1: Write failing parser tests** for the quote-header price, split-line price, second/later Last Price, wrong-symbol page, non-numeric/blocked page, and values outside 0–100.
-- [ ] **Step 2: Run the focused tests** with `node --test tests/r3tw-mmtw-20dma-breadth-barchart.test.js tests/barchart-breadth.test.js`; confirm failures are caused by the missing rendered-page contract.
-- [ ] **Step 3: Implement Playwright navigation and rendered-text parsing.** Launch one browser in the fetch script, close each page, wait for the requested symbol and a numeric quote-header Last Price, and include status/title/short body excerpt in failures.
-- [ ] **Step 4: Add snapshot-date decision tests** for pre-close, after-close, weekend/holiday, and invalid/backdated override; implement using `getExpectedLatestUsEquityMarketDate`.
-- [ ] **Step 5: Install Chromium in the daily workflow** and make both browser installation and the optional Barchart fetch non-blocking for the main daily job. Add the Barchart source/script paths to the workflow push filter.
-- [ ] **Step 6: Run focused tests** and inspect the output.
+- [x] **Step 1: Write failing parser tests** for the quote-header price, split-line price, second/later Last Price, wrong-symbol page, non-numeric/blocked page, and values outside 0–100.
+- [x] **Step 2: Run the focused tests** with `node --test tests/r3tw-mmtw-20dma-breadth-barchart.test.js tests/barchart-breadth.test.js`; confirm failures are caused by the missing rendered-page contract.
+- [x] **Step 3: Implement Playwright navigation and rendered-text parsing.** Launch one browser in the fetch script, close each page, wait for the requested symbol and a numeric quote-header Last Price, and include status/title/short body excerpt in failures.
+- [x] **Step 4: Add snapshot-date decision tests** for pre-close, after-close, weekend/holiday, and invalid/backdated override; implement using `getExpectedLatestUsEquityMarketDate`.
+- [x] **Step 5: Install Chromium in the daily workflow** and make both browser installation and the optional Barchart fetch non-blocking for the main daily job. Add the Barchart source/script paths to the workflow push filter.
+- [x] **Step 6: Run focused tests** and inspect the output.
 
 ### Task 2: Prevent crossover across missing sessions
 
@@ -62,10 +62,10 @@
 - Keep `buildR3twMmtw20dmaBreadthIndicatorRows(rows)` unchanged.
 - Use `countUsEquityMarketDaysBetween(previous.date, row.date)` to decide whether a prior observation is a valid previous session.
 
-- [ ] **Step 1: Write a failing test** where both series are below 20 on 2026-09-02 and above 20 on 2026-12-17; assert the first post-gap row does not signal, then assert a genuine cross on consecutive sessions still signals.
-- [ ] **Step 2: Run the focused indicator test** and confirm the gap case fails before implementation.
-- [ ] **Step 3: Implement consecutive-session crossover checks**; after a gap, treat the current row as a new baseline.
-- [ ] **Step 4: Run the focused indicator test** and confirm the gap case passes.
+- [x] **Step 1: Write a failing test** where both series are below 20 on 2026-09-02 and above 20 on 2026-12-17; assert the first post-gap row does not signal, then assert a genuine cross on consecutive sessions still signals.
+- [x] **Step 2: Run the focused indicator test** and confirm the gap case fails before implementation.
+- [x] **Step 3: Implement consecutive-session crossover checks**; after a gap, treat the current row as a new baseline.
+- [x] **Step 4: Run the focused indicator test** and confirm the gap case passes.
 
 ### Task 3: Add the R3TW/MMTW quality gate
 
@@ -81,11 +81,11 @@
 - Gate key: `r3tw_mmtw_breadth_freshness`.
 - A complete pair means exactly two distinct configured series keys exist for the expected date.
 
-- [ ] **Step 1: Write failing tests** for current 2/2, partial 1/2, missing, one-session stale, and multi-session stale cases; update existing all-pass fixtures to include a current 2/2 pair.
-- [ ] **Step 2: Run focused quality-gate tests** and confirm the new cases fail for the missing gate/fields.
-- [ ] **Step 3: Extend the source snapshot SQL** to return the latest date containing both series, the expected-date series count, and missing series keys.
-- [ ] **Step 4: Implement the auxiliary gate.** Pass only for a complete expected-date pair; warn for one market session stale; block missing, partial, or older data. Do not add it to core position-signal required gates.
-- [ ] **Step 5: Run focused quality-gate and repository tests.**
+- [x] **Step 1: Write failing tests** for current 2/2, partial 1/2, missing, one-session stale, and multi-session stale cases; update existing all-pass fixtures to include a current 2/2 pair.
+- [x] **Step 2: Run focused quality-gate tests** and confirm the new cases fail for the missing gate/fields.
+- [x] **Step 3: Extend the source snapshot SQL** to return the latest date containing both series, the expected-date series count, and missing series keys.
+- [x] **Step 4: Implement the auxiliary gate.** Pass only for a complete expected-date pair; warn for one market session stale; block missing, partial, or older data. Do not add it to core position-signal required gates.
+- [x] **Step 5: Run focused quality-gate and repository tests.**
 
 ### Task 4: Documentation and full verification
 
@@ -93,9 +93,9 @@
 - Modify: `docs/indicators/r3tw-mmtw-20dma-breadth-barchart.md`
 - Modify: `README.md`
 
-- [ ] **Step 1: Document Playwright rendering, the 17:30 ET cutoff, the new quality gate, and the no-crossover-across-gaps rule.** Keep Barchart/TradingView verification status partial.
-- [ ] **Step 2: Run the full test suite** with `node --test`.
-- [ ] **Step 3: Run the production build** with `npm run build`.
+- [x] **Step 1: Document Playwright rendering, the 17:30 ET cutoff, the new quality gate, and the no-crossover-across-gaps rule.** Keep Barchart/TradingView verification status partial.
+- [x] **Step 2: Run the full test suite** with `node --test`.
+- [x] **Step 3: Run the production build** with `npm run build`.
 - [ ] **Step 4: Review the complete branch diff** for scope, schema compatibility, and accidental changes to core signals.
-- [ ] **Step 5: Open a PR** and report that live Barchart/Neon verification remains outstanding until a targeted production fetch confirms 2/2.
+- [x] **Step 5: Open a PR** and report that live Barchart/Neon verification remains outstanding until a targeted production fetch confirms 2/2.
 
