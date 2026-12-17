@@ -319,14 +319,14 @@ Miljövariabler för manuella körningar:
 - `IMPLIED_VOLATILITY_PROXY_RANGE` (default `800d`)
 - `YAHOO_PROXY_DAILY_INITIAL_RANGE` (default `10y` för symboler som saknas i proxy-tabellen)
 - `YAHOO_PROXY_DAILY_RANGE` (default `400d` för löpande uppdatering av redan backfillade proxy-symboler)
+- `DATA_QUALITY_DATE` (optional override för `npm run calculate:data-quality-gates`; måste vara ett USA-börsdatum)
+- `GEX_DEX_TICKERS` (komma-separerad GammaLens-watchlist; default `SPY,QQQ`)
 
 För lokal Barchart-hämtning installeras Playwrights Chromium en gång:
 
 ```bash
 npx playwright install chromium
 ```
-- `DATA_QUALITY_DATE` (optional override för `npm run calculate:data-quality-gates`; måste vara ett USA-börsdatum)
-- `GEX_DEX_TICKERS` (komma-separerad GammaLens-watchlist; default `SPY,QQQ`)
 
 `npm run dev` öppnar nu en server-renderad startsida som visar:
 
