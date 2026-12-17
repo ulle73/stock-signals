@@ -21,12 +21,15 @@ test('buildSignalDataQualityRows marks all gates pass when datasets are current 
     latestOccReportDate: '2026-06-26',
     latestFinraDate: '2026-06-26',
     latestIvolDate: '2026-06-26',
+    latestR3twMmtwBreadthDate: '2026-06-26',
+    r3twMmtwBreadthSeriesCountForDate: 2,
+    r3twMmtwBreadthMissingSeriesKeys: [],
     ivolTotalCount: 17,
     ivolActiveCount: 17,
     ivolMissingAssetKeys: [],
   }, { expectedDate: '2026-06-26' });
 
-  assert.equal(rows.length, 12);
+  assert.equal(rows.length, 13);
   assert.ok(rows.every((row) => row.status === 'pass'));
 
   assert.deepEqual(getGate(rows, 'stock_daily_price_coverage').details, {
@@ -55,6 +58,9 @@ test('buildSignalDataQualityRows blocks stale core layers and distinguishes warn
     latestOccReportDate: '2026-06-23',
     latestFinraDate: '2026-06-20',
     latestIvolDate: '2026-06-23',
+    latestR3twMmtwBreadthDate: '2026-06-23',
+    r3twMmtwBreadthSeriesCountForDate: 1,
+    r3twMmtwBreadthMissingSeriesKeys: ['MMTW'],
     ivolTotalCount: 17,
     ivolActiveCount: 15,
     ivolMissingAssetKeys: ['gdx_gold_miners', 'gld_gold'],
@@ -77,6 +83,8 @@ test('buildSignalDataQualityRows blocks stale core layers and distinguishes warn
   assert.equal(getGate(rows, 'occ_volume_totals_freshness').status, 'warn');
   assert.equal(getGate(rows, 'finra_short_volume_freshness').status, 'block');
   assert.equal(getGate(rows, 'ivol_rvol_freshness').status, 'warn');
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').status, 'block');
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').reason_code, 'partial_snapshot');
 
   const ivolSourceStatus = getGate(rows, 'ivol_rvol_source_status');
   assert.equal(ivolSourceStatus.status, 'warn');
@@ -98,6 +106,9 @@ test('buildSignalDataQualityRows blocks missing snapshots explicitly', () => {
     latestOccReportDate: null,
     latestFinraDate: null,
     latestIvolDate: null,
+    latestR3twMmtwBreadthDate: null,
+    r3twMmtwBreadthSeriesCountForDate: 0,
+    r3twMmtwBreadthMissingSeriesKeys: ['R3TW', 'MMTW'],
     ivolTotalCount: 0,
     ivolActiveCount: 0,
     ivolMissingAssetKeys: [],
@@ -107,4 +118,61 @@ test('buildSignalDataQualityRows blocks missing snapshots explicitly', () => {
   assert.equal(getGate(rows, 'position_facts_freshness').reason_code, 'missing');
   assert.equal(getGate(rows, 'intraday_60m_coverage').reason_code, 'missing');
   assert.equal(getGate(rows, 'ivol_rvol_source_status').reason_code, 'missing_snapshot');
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').reason_code, 'missing');
+});
+
+
+test('buildSignalDataQualityRows warns when the complete R3TW/MMTW pair is one market session stale', () => {
+  const rows = buildSignalDataQualityRows({
+    activeTickerCount: 500,
+    latestPriceDate: '2026-06-24',
+    priceTickerCountForDate: 500,
+    latestBenchmarkDate: '2026-06-24',
+    latestMarketSignalDate: '2026-06-24',
+    latestPositionFactsDate: '2026-06-24',
+    latestRelativeStrengthDate: '2026-06-24',
+    relativeStrengthTickerCountForDate: 500,
+    latestIntradaySessionDate: '2026-06-24',
+    intradayTickerCountForDate: 500,
+    latestOccReportDate: '2026-06-24',
+    latestFinraDate: '2026-06-24',
+    latestIvolDate: '2026-06-24',
+    latestR3twMmtwBreadthDate: '2026-06-23',
+    r3twMmtwBreadthSeriesCountForDate: 0,
+    r3twMmtwBreadthMissingSeriesKeys: ['R3TW', 'MMTW'],
+    ivolTotalCount: 17,
+    ivolActiveCount: 17,
+    ivolMissingAssetKeys: [],
+  }, { expectedDate: '2026-06-24' });
+
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').status, 'warn');
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').reason_code, 'stale_warn');
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').details.stale_by_market_days, 1);
+});
+
+test('buildSignalDataQualityRows blocks a multi-session stale R3TW/MMTW pair', () => {
+  const rows = buildSignalDataQualityRows({
+    activeTickerCount: 500,
+    latestPriceDate: '2026-06-24',
+    priceTickerCountForDate: 500,
+    latestBenchmarkDate: '2026-06-24',
+    latestMarketSignalDate: '2026-06-24',
+    latestPositionFactsDate: '2026-06-24',
+    latestRelativeStrengthDate: '2026-06-24',
+    relativeStrengthTickerCountForDate: 500,
+    latestIntradaySessionDate: '2026-06-24',
+    intradayTickerCountForDate: 500,
+    latestOccReportDate: '2026-06-24',
+    latestFinraDate: '2026-06-24',
+    latestIvolDate: '2026-06-24',
+    latestR3twMmtwBreadthDate: '2026-06-19',
+    r3twMmtwBreadthSeriesCountForDate: 0,
+    r3twMmtwBreadthMissingSeriesKeys: ['R3TW', 'MMTW'],
+    ivolTotalCount: 17,
+    ivolActiveCount: 17,
+    ivolMissingAssetKeys: [],
+  }, { expectedDate: '2026-06-24' });
+
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').status, 'block');
+  assert.equal(getGate(rows, 'r3tw_mmtw_breadth_freshness').reason_code, 'stale_block');
 });

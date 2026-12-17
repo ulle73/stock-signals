@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSignalDataQualityUpsertStatements } from '../lib/repositories/signal-data-quality.js';
+import {
+  buildSignalDataQualityUpsertStatements,
+  getSignalDataQualitySourceSnapshot,
+} from '../lib/repositories/signal-data-quality.js';
 
 test('buildSignalDataQualityUpsertStatements stores generic gate payloads with date + gate key upserts', () => {
   const rows = [
@@ -57,4 +60,27 @@ test('buildSignalDataQualityUpsertStatements stores generic gate payloads with d
       stale_by_market_days: 1,
     }),
   ]);
+});
+
+
+test('getSignalDataQualitySourceSnapshot returns complete-pair freshness and expected-date missing series', async () => {
+  let receivedSql = '';
+  const snapshot = await getSignalDataQualitySourceSnapshot('2026-06-24', {
+    query: async (sql, params) => {
+      receivedSql = sql;
+      assert.deepEqual(params, ['2026-06-24']);
+      return {
+        rows: [{
+          latest_r3tw_mmtw_breadth_date: '2026-06-23',
+          r3tw_mmtw_breadth_series_count_for_date: 1,
+          r3tw_mmtw_breadth_missing_series_keys: ['MMTW'],
+        }],
+      };
+    },
+  });
+
+  assert.match(receivedSql, /external_breadth_daily/);
+  assert.equal(snapshot.latestR3twMmtwBreadthDate, '2026-06-23');
+  assert.equal(snapshot.r3twMmtwBreadthSeriesCountForDate, 1);
+  assert.deepEqual(snapshot.r3twMmtwBreadthMissingSeriesKeys, ['MMTW']);
 });
