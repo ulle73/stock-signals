@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {
   calculateDailyStrategyReturn,
   calculateDrawdown,
-  calculateSortinoLike,
   deriveAdjustedOpen,
 } from '../lib/utils/backtest-math.js';
+import { calculateSortinoLike } from '../lib/utils/backtest-engine.js';
 
 test('deriveAdjustedOpen keeps open on the adjusted scale of adj_close', () => {
   assert.equal(
