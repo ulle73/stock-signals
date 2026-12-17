@@ -182,3 +182,22 @@ test('buildBacktestRunArtifacts simulates buy-and-hold and signal-driven long/ca
   assert.equal(tradingLongCash.summary.turnover, 2);
   assert.equal(tradingLongCash.summary.time_in_market_pct, 40);
 });
+
+test('backtest engine rejects unknown strategy rules instead of silently returning the initial allocation', () => {
+  assert.throws(
+    () => buildBacktestRunArtifacts({
+      strategy: {
+        code: 'ticker_markov_top_10_bull_daily',
+        benchmark_symbol: 'SPY',
+        transaction_cost_bps: 10,
+        rule_source: 'ticker_markov_top_10_bull_daily',
+        params_json: { initial_state: 'cash' },
+      },
+      benchmarkBars: [
+        { ticker: 'SPY', date: '2026-01-02', open: 100, close: 100, adj_close: 100 },
+      ],
+      signalRows: [],
+    }),
+    /Unsupported backtest rule_source/
+  );
+});

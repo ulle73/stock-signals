@@ -13,6 +13,7 @@ test('buildSignalDataQualityRows marks all gates pass when datasets are current 
     priceTickerCountForDate: 500,
     latestBenchmarkDate: '2026-06-26',
     latestMarketSignalDate: '2026-06-26',
+    latestPositionFactsDate: '2026-06-26',
     latestRelativeStrengthDate: '2026-06-26',
     relativeStrengthTickerCountForDate: 500,
     latestIntradaySessionDate: '2026-06-26',
@@ -25,7 +26,7 @@ test('buildSignalDataQualityRows marks all gates pass when datasets are current 
     ivolMissingAssetKeys: [],
   }, { expectedDate: '2026-06-26' });
 
-  assert.equal(rows.length, 11);
+  assert.equal(rows.length, 12);
   assert.ok(rows.every((row) => row.status === 'pass'));
 
   assert.deepEqual(getGate(rows, 'stock_daily_price_coverage').details, {
@@ -46,6 +47,7 @@ test('buildSignalDataQualityRows blocks stale core layers and distinguishes warn
     priceTickerCountForDate: 490,
     latestBenchmarkDate: '2026-06-24',
     latestMarketSignalDate: '2026-06-23',
+    latestPositionFactsDate: '2026-06-23',
     latestRelativeStrengthDate: '2026-06-24',
     relativeStrengthTickerCountForDate: 470,
     latestIntradaySessionDate: '2026-06-24',
@@ -62,6 +64,7 @@ test('buildSignalDataQualityRows blocks stale core layers and distinguishes warn
   assert.equal(getGate(rows, 'stock_daily_prices_freshness').details.stale_by_market_days, 1);
 
   assert.equal(getGate(rows, 'market_signal_freshness').status, 'block');
+  assert.equal(getGate(rows, 'position_facts_freshness').status, 'block');
   assert.equal(getGate(rows, 'relative_strength_freshness').status, 'pass');
 
   assert.equal(getGate(rows, 'stock_daily_price_coverage').status, 'warn');
@@ -87,6 +90,7 @@ test('buildSignalDataQualityRows blocks missing snapshots explicitly', () => {
     priceTickerCountForDate: 0,
     latestBenchmarkDate: null,
     latestMarketSignalDate: null,
+    latestPositionFactsDate: null,
     latestRelativeStrengthDate: null,
     relativeStrengthTickerCountForDate: 0,
     latestIntradaySessionDate: null,
@@ -100,6 +104,7 @@ test('buildSignalDataQualityRows blocks missing snapshots explicitly', () => {
   }, { expectedDate: '2026-06-24' });
 
   assert.equal(getGate(rows, 'stock_daily_prices_freshness').reason_code, 'missing');
+  assert.equal(getGate(rows, 'position_facts_freshness').reason_code, 'missing');
   assert.equal(getGate(rows, 'intraday_60m_coverage').reason_code, 'missing');
   assert.equal(getGate(rows, 'ivol_rvol_source_status').reason_code, 'missing_snapshot');
 });

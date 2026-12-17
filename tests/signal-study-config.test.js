@@ -31,3 +31,32 @@ test('signal study config rejects invalid enum value in condition', () => {
     /not allowed/
   );
 });
+
+test('signal study config accepts and validates a chronological out-of-sample split date', () => {
+  const config = normalizeAndValidateStudyConfig({
+    name: 'market-regime-oos',
+    studyType: 'forward_horizon',
+    returnInstrument: 'SPY',
+    maxHorizonDays: 20,
+    outOfSampleStartDate: '2024-01-02',
+    allowOverlappingEvents: false,
+    conditions: [
+      { field: 'market.signal', operator: 'changed_to', value: 'risk_on' },
+    ],
+  });
+
+  assert.equal(config.outOfSampleStartDate, '2024-01-02');
+  assert.throws(
+    () => normalizeAndValidateStudyConfig({
+      name: 'invalid-oos-date',
+      studyType: 'forward_horizon',
+      returnInstrument: 'SPY',
+      maxHorizonDays: 20,
+      outOfSampleStartDate: '2024-02-31',
+      conditions: [
+        { field: 'market.signal', operator: 'changed_to', value: 'risk_on' },
+      ],
+    }),
+    /outOfSampleStartDate/
+  );
+});

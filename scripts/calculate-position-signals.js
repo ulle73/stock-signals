@@ -1,8 +1,9 @@
 import { closePool } from '../lib/db.js';
 import { ensureEnvLoaded } from '../lib/env.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
-import { buildPositionSignalRowsFromSources } from '../lib/utils/position-signals.js';
+import { assertPositionSignalInputsFresh, buildPositionSignalRowsFromSources } from '../lib/utils/position-signals.js';
 import { getPositionSignalSourceRows, upsertPositionSignals } from '../lib/repositories/position-signals.js';
+import { getSignalDataQualityRows } from '../lib/repositories/signal-data-quality.js';
 import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repositories/fetch-runs.js';
 
 ensureEnvLoaded();
@@ -26,6 +27,11 @@ async function run() {
 
   try {
     const sourceRows = await getPositionSignalSourceRows();
+    const dataQualityRows = await getSignalDataQualityRows({ limit: 200 });
+    const inputQuality = assertPositionSignalInputsFresh({
+      positionFactRows: sourceRows.positionFactRows,
+      dataQualityRows,
+    });
     const signalRows = buildPositionSignalRowsFromSources(sourceRows);
     const inserted = await upsertPositionSignals(signalRows);
 
@@ -37,6 +43,7 @@ async function run() {
         positionFactsRead: sourceRows.positionFactRows.length,
         marketSignalsRead: sourceRows.marketSignalRows.length,
         positionSignalsCalculated: signalRows.length,
+        positionSignalInputQuality: inputQuality,
       },
     });
 

@@ -34,4 +34,12 @@ test('daily workflow fetches 60m data before TF Sync and keeps optional fetch fr
     derivedJob.indexOf('npm run calculate:tf-sync') < derivedJob.indexOf('npm run calculate:data-quality-gates'),
     'TF Sync must run before the data-quality gate is calculated'
   );
+  assert.ok(
+    derivedJob.indexOf('npm run calculate:position-facts') < derivedJob.indexOf('npm run calculate:data-quality-gates'),
+    'Position facts must be calculated before their freshness gate'
+  );
+  assert.ok(
+    derivedJob.indexOf('npm run calculate:data-quality-gates') < derivedJob.indexOf('npm run calculate:position-signals'),
+    'Position signals must run only after the quality gate'
+  );
 });
