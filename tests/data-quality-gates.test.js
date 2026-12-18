@@ -15,6 +15,8 @@ test('buildSignalDataQualityRows marks all gates pass when datasets are current 
     latestMarketSignalDate: '2026-06-26',
     latestMarketSpxDate: '2026-06-26',
     latestMarketVixDate: '2026-06-26',
+    marketSignalInputsMatch: true,
+    positionFactInputsMatch: true,
     latestPositionFactsDate: '2026-06-26',
     positionSpxObservationDate: '2026-06-26',
     positionVixObservationDate: '2026-06-26',
@@ -152,10 +154,37 @@ test('derived-row freshness requires the underlying SP500 and VIX observation da
   assert.deepEqual(position.details.mismatched_inputs, ['sp500_observation', 'vix_observation']);
   const freshRows = buildSignalDataQualityRows({
     ...base, latestMarketVixDate: expectedDate,
+    marketSignalInputsMatch: true, positionFactInputsMatch: true,
     positionSpxObservationDate: expectedDate, positionVixObservationDate: expectedDate,
   }, { expectedDate });
   assert.equal(getGate(freshRows, 'market_signal_freshness').status, 'pass');
   assert.equal(getGate(freshRows, 'position_facts_freshness').status, 'pass');
   const futureRows = buildSignalDataQualityRows({ ...base, latestMarketVixDate: '2026-12-18' }, { expectedDate });
   assert.equal(getGate(futureRows, 'market_signal_freshness').reason_code, 'future_date');
+});
+
+test('current fallback dates are not enough: both derived rows must match selected values', () => {
+  const expectedDate = '2026-12-17';
+  const base = {
+    latestMarketSignalDate: expectedDate,
+    latestMarketSpxDate: expectedDate,
+    latestMarketVixDate: expectedDate,
+    latestPositionFactsDate: expectedDate,
+    positionSpxObservationDate: expectedDate,
+    positionVixObservationDate: expectedDate,
+    marketSpxSource: 'fred:SP500',
+    marketVixSource: 'yahoo:^VIX',
+    marketSignalInputsMatch: true,
+    positionFactInputsMatch: true,
+  };
+  const rows = buildSignalDataQualityRows(base, { expectedDate });
+  for (const key of ['market_signal_freshness', 'position_facts_freshness']) {
+    assert.equal(getGate(rows, key).status, 'pass');
+    assert.deepEqual(getGate(rows, key).details.input_sources, { sp500: 'fred:SP500', vix: 'yahoo:^VIX' });
+  }
+  const stale = buildSignalDataQualityRows({ ...base, marketSignalInputsMatch: false, positionFactInputsMatch: false }, { expectedDate });
+  for (const key of ['market_signal_freshness', 'position_facts_freshness']) {
+    assert.equal(getGate(stale, key).status, 'block');
+    assert.equal(getGate(stale, key).reason_code, 'input_value_mismatch');
+  }
 });

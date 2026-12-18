@@ -7,6 +7,8 @@ import {
   getMacroMatrixYahooProxySymbols,
   upsertMacroMatrixYahooProxySourceRows,
 } from '../lib/repositories/macro-matrix-yahoo-proxy-source.js';
+import { filterFinalizedCoreMarketCandles } from '../lib/repositories/effective-market-series.js';
+import { getExpectedLatestUsEquityMarketDate } from '../lib/utils/us-market-calendar.js';
 import { fetchYahooDailyCandles } from '../lib/sources/yahoo.js';
 import { chunkArray } from '../lib/utils/chunk.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
@@ -37,8 +39,10 @@ const unregisterSignalHandlers = fetchRunGuard.register(process);
 
 async function fetchSymbol(symbol, latestDatesBySymbol) {
   const request = latestDatesBySymbol[symbol] ? UPDATE_REQUEST : INITIAL_REQUEST;
+  const expectedDate = getExpectedLatestUsEquityMarketDate();
   const candles = await fetchYahooDailyCandles(symbol, request);
-  const rows = buildMacroMatrixYahooProxySourceRows(symbol, candles, request);
+  const finalizedCandles = filterFinalizedCoreMarketCandles(symbol, candles, expectedDate);
+  const rows = buildMacroMatrixYahooProxySourceRows(symbol, finalizedCandles, request);
   const insertedRows = await upsertMacroMatrixYahooProxySourceRows(rows);
 
   return {

@@ -9,6 +9,7 @@ import {
 test('getMacroMatrixYahooProxySymbols returns the deduplicated proxy universe used by both macro matrices', () => {
   const symbols = getMacroMatrixYahooProxySymbols();
 
+  assert.deepEqual(symbols.slice(0, 2), ['^GSPC', '^VIX']);
   assert.ok(symbols.includes('SHY'));
   assert.ok(symbols.includes('TLT'));
   assert.ok(symbols.includes('IEF'));
