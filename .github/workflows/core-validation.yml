@@ -6,6 +6,9 @@ on:
       - 'lib/utils/yahoo-retry.js'
       - 'lib/sources/yahoo.js'
       - 'lib/utils/data-quality-gates.js'
+      - 'lib/sources/barchart-breadth.js'
+      - 'lib/indicators/r3tw-mmtw-20dma-breadth-barchart.js'
+      - 'scripts/fetch-barchart-breadth.js'
       - 'lib/utils/position-signals.js'
       - 'lib/utils/backtest-engine.js'
       - 'lib/utils/ticker-markov-strategy-study.js'
@@ -26,6 +29,9 @@ on:
       - 'lib/utils/yahoo-retry.js'
       - 'lib/sources/yahoo.js'
       - 'lib/utils/data-quality-gates.js'
+      - 'lib/sources/barchart-breadth.js'
+      - 'lib/indicators/r3tw-mmtw-20dma-breadth-barchart.js'
+      - 'scripts/fetch-barchart-breadth.js'
       - 'lib/utils/position-signals.js'
       - 'lib/utils/backtest-engine.js'
       - 'lib/utils/ticker-markov-strategy-study.js'
@@ -66,6 +72,8 @@ jobs:
           tests/fetch-daily-resilience.test.js
           tests/fetch-daily-workflow.test.js
           tests/data-quality-gates.test.js
+          tests/r3tw-mmtw-20dma-breadth-barchart.test.js
+          tests/signal-data-quality-upserts.test.js
           tests/position-signals.test.js
           tests/backtest-math.test.js
           tests/backtest-daily.test.js
