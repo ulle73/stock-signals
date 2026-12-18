@@ -13,7 +13,11 @@ test('buildSignalDataQualityRows marks all gates pass when datasets are current 
     priceTickerCountForDate: 500,
     latestBenchmarkDate: '2026-06-26',
     latestMarketSignalDate: '2026-06-26',
+    latestMarketSpxDate: '2026-06-26',
+    latestMarketVixDate: '2026-06-26',
     latestPositionFactsDate: '2026-06-26',
+    positionSpxObservationDate: '2026-06-26',
+    positionVixObservationDate: '2026-06-26',
     latestRelativeStrengthDate: '2026-06-26',
     relativeStrengthTickerCountForDate: 500,
     latestIntradaySessionDate: '2026-06-26',
@@ -49,7 +53,11 @@ test('buildSignalDataQualityRows blocks stale core layers and distinguishes warn
     priceTickerCountForDate: 490,
     latestBenchmarkDate: '2026-06-24',
     latestMarketSignalDate: '2026-06-23',
+    latestMarketSpxDate: '2026-06-23',
+    latestMarketVixDate: '2026-06-23',
     latestPositionFactsDate: '2026-06-23',
+    positionSpxObservationDate: '2026-06-23',
+    positionVixObservationDate: '2026-06-23',
     latestRelativeStrengthDate: '2026-06-24',
     relativeStrengthTickerCountForDate: 470,
     latestIntradaySessionDate: '2026-06-24',
@@ -123,4 +131,31 @@ test('Barchart freshness requires each series for the expected session and repor
   assert.equal(gate(expectedDate, null).reason_code, 'missing');
   assert.equal(gate(expectedDate, '2026-12-18').reason_code, 'future_date');
   assert.deepEqual(gate(expectedDate, '2026-12-16').details.stale_by_market_days, { R3TW: 0, MMTW: 1 });
+});
+
+test('derived-row freshness requires the underlying SP500 and VIX observation dates', () => {
+  const expectedDate = '2026-12-17';
+  const base = {
+    latestMarketSignalDate: expectedDate,
+    latestMarketSpxDate: expectedDate,
+    latestMarketVixDate: '2026-12-16',
+    latestPositionFactsDate: expectedDate,
+    positionSpxObservationDate: '2026-12-16',
+    positionVixObservationDate: '2026-12-16',
+  };
+  const rows = buildSignalDataQualityRows(base, { expectedDate });
+  const regime = getGate(rows, 'market_signal_freshness');
+  assert.equal(regime.status, 'block');
+  assert.deepEqual(regime.details.mismatched_inputs, ['vix']);
+  const position = getGate(rows, 'position_facts_freshness');
+  assert.equal(position.status, 'block');
+  assert.deepEqual(position.details.mismatched_inputs, ['sp500_observation', 'vix_observation']);
+  const freshRows = buildSignalDataQualityRows({
+    ...base, latestMarketVixDate: expectedDate,
+    positionSpxObservationDate: expectedDate, positionVixObservationDate: expectedDate,
+  }, { expectedDate });
+  assert.equal(getGate(freshRows, 'market_signal_freshness').status, 'pass');
+  assert.equal(getGate(freshRows, 'position_facts_freshness').status, 'pass');
+  const futureRows = buildSignalDataQualityRows({ ...base, latestMarketVixDate: '2026-12-18' }, { expectedDate });
+  assert.equal(getGate(futureRows, 'market_signal_freshness').reason_code, 'future_date');
 });
