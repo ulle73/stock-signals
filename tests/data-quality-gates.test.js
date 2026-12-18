@@ -20,13 +20,15 @@ test('buildSignalDataQualityRows marks all gates pass when datasets are current 
     intradayTickerCountForDate: 500,
     latestOccReportDate: '2026-06-26',
     latestFinraDate: '2026-06-26',
+    latestR3twDate: '2026-06-26',
+    latestMmtwDate: '2026-06-26',
     latestIvolDate: '2026-06-26',
     ivolTotalCount: 17,
     ivolActiveCount: 17,
     ivolMissingAssetKeys: [],
   }, { expectedDate: '2026-06-26' });
 
-  assert.equal(rows.length, 12);
+  assert.equal(rows.length, 13);
   assert.ok(rows.every((row) => row.status === 'pass'));
 
   assert.deepEqual(getGate(rows, 'stock_daily_price_coverage').details, {
@@ -107,4 +109,18 @@ test('buildSignalDataQualityRows blocks missing snapshots explicitly', () => {
   assert.equal(getGate(rows, 'position_facts_freshness').reason_code, 'missing');
   assert.equal(getGate(rows, 'intraday_60m_coverage').reason_code, 'missing');
   assert.equal(getGate(rows, 'ivol_rvol_source_status').reason_code, 'missing_snapshot');
+});
+
+test('Barchart freshness requires each series for the expected session and reports gaps', () => {
+  const expectedDate = '2026-12-17';
+  const gate = (latestR3twDate, latestMmtwDate) => getGate(
+    buildSignalDataQualityRows({ latestR3twDate, latestMmtwDate }, { expectedDate }),
+    'barchart_breadth_freshness'
+  );
+  assert.equal(gate(expectedDate, expectedDate).status, 'pass');
+  assert.equal(gate(expectedDate, '2026-12-16').status, 'warn');
+  assert.equal(gate(expectedDate, '2026-09-02').status, 'block');
+  assert.equal(gate(expectedDate, null).reason_code, 'missing');
+  assert.equal(gate(expectedDate, '2026-12-18').reason_code, 'future_date');
+  assert.deepEqual(gate(expectedDate, '2026-12-16').details.stale_by_market_days, { R3TW: 0, MMTW: 1 });
 });

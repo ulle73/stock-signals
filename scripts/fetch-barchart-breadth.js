@@ -4,7 +4,7 @@ import { failRunningFetchRuns, finishFetchRun, startFetchRun } from '../lib/repo
 import { BARCHART_BREADTH_SERIES, upsertExternalBreadthRows } from '../lib/repositories/barchart-breadth.js';
 import { fetchBarchartBreadthSeries } from '../lib/sources/barchart-breadth.js';
 import { createFetchRunGuard } from '../lib/utils/fetch-run-guard.js';
-import { getTodayIsoDate } from '../lib/utils/report-dates.js';
+import { getExpectedLatestUsEquityMarketDate, isUsEquityMarketDate } from '../lib/utils/us-market-calendar.js';
 
 ensureEnvLoaded();
 
@@ -21,7 +21,10 @@ const unregisterSignalHandlers = fetchRunGuard.register(process);
 
 function getSnapshotDate() {
   const configured = process.env.BARCHART_BREADTH_DATE?.trim();
-  return configured || getTodayIsoDate();
+  if (configured && (!/^\d{4}-\d{2}-\d{2}$/.test(configured) || !isUsEquityMarketDate(configured))) {
+    throw new Error(`Invalid BARCHART_BREADTH_DATE: ${configured}`);
+  }
+  return configured || getExpectedLatestUsEquityMarketDate();
 }
 
 async function run() {
@@ -50,7 +53,7 @@ async function run() {
     }
 
     const inserted = await upsertExternalBreadthRows(rows);
-    const status = failedSeries.length ? 'partial_success' : 'success';
+    const status = rows.length === 0 ? 'failure' : failedSeries.length ? 'partial_success' : 'success';
 
     await fetchRunGuard.finish(status, {
       totalItems: BARCHART_BREADTH_SERIES.length,

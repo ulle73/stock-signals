@@ -2,11 +2,13 @@
 
 ## Status
 
-Status: implemented
-Implemented commit: uncommitted
+Status: implemented; source recovery pending (2026-12-18)
+Implemented commit: see Git history
 Barchart R3TW data verification: partial
 Barchart MMTW data verification: partial
 TradingView verification: pending
+
+2026-12-18 production audit: both Barchart series last stored on 2026-09-02. The old scraper attached the run date instead of the actual trading-session date; existing historical rows may therefore be mislabeled (including weekend dates). The parser now requires an explicit matching symbol, source session date and value in [0, 100]. Undated Last Price values are not accepted. The independent `barchart_breadth_freshness` gate identifies missing/stale series, and crossovers require consecutive US equity trading sessions. Historical recovery requires verified dated source data; do not relabel or backfill guessed values. The public quote page did not expose a verifiable dated last price during the audit, so live source recovery is still unverified.
 
 ## Purpose
 
