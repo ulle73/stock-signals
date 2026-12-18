@@ -50,6 +50,20 @@ jobs:
   core-regression-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_CORE_MARKET_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     permissions:
       contents: read
     steps:
@@ -72,6 +86,8 @@ jobs:
           tests/fetch-daily-resilience.test.js
           tests/fetch-daily-workflow.test.js
           tests/data-quality-gates.test.js
+          tests/macro-matrix-yahoo-proxy-source.test.js
+          tests/effective-market-series.test.js
           tests/r3tw-mmtw-20dma-breadth-barchart.test.js
           tests/signal-data-quality-upserts.test.js
           tests/position-signals.test.js
